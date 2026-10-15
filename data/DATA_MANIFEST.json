@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "row_count_method": "Parquet FileMetaData.num_rows via compact footer; JSONL records decoded",
+  "source": "Existing local entropy-replay-code data; no re-download or rewrite",
+  "training_partition": "All 40315 DeepScaleR rows; no split",
+  "prepared_suite_hashes_verified": true,
+  "files": [
+    {
+      "path": "data/deepscaler/aime24.parquet",
+      "bytes": 13555,
+      "sha256": "4bfd29afd5727a66cd30d8a9a52f922a962c4937d7d51f8841af5cc099e2955f",
+      "rows": 30
+    },
+    {
+      "path": "data/deepscaler/aime24_datasource.parquet",
+      "bytes": 13599,
+      "sha256": "048fe569420e73559417388cb7e2d26c39fb30081053866ee6c9bbdc69e71870",
+      "rows": 30
+    },
+    {
+      "path": "data/deepscaler/amc.parquet",
+      "bytes": 53450,
+      "sha256": "fea338b21b30c29a1bbd25d862820372644ae2ae09fd2313cc8acfad6f782f01",
+      "rows": 83
+    },
+    {
+      "path": "data/deepscaler/math.parquet",
+      "bytes": 199502,
+      "sha256": "b50994de1098ac1d8f00614e5aa47fd6d4cd21ed95123ba327afac90dad784cc",
+      "rows": 500
+    },
+    {
+      "path": "data/deepscaler/minerva.parquet",
+      "bytes": 176994,
+      "sha256": "1c8cb9187514c757cbff407c120a20f2ee7fa93406fa0cc1884911142d3e89c0",
+      "rows": 272
+    },
+    {
+      "path": "data/deepscaler/olympiad_bench.parquet",
+      "bytes": 335091,
+      "sha256": "eedf5c0c2a2d216a5d1e2df0b4ce75c11dcf032545950bd95b3f4d77096c3b21",
+      "rows": 675
+    },
+    {
+      "path": "data/deepscaler/train.parquet",
+      "bytes": 6221384,
+      "sha256": "1a1cd574a940573672d1c95dad34e61ecc07d26ac71b8340994eda6e940bfed1",
+      "rows": 40315
+    },
+    {
+      "path": "data/entropy_replay/eval_seed20261008/amc_full.parquet",
+      "bytes": 18483,
+      "sha256": "581cb4f6d926ea4d37c115a3f722067c547b3c58490de272b898c65a087aff46",
+      "rows": 83
+    },
+    {
+      "path": "data/entropy_replay/eval_seed20261008/amc_smoke.parquet",
+      "bytes": 4712,
+      "sha256": "12a6a0a2d700e2715ad8d5f9dfbdde6603295d86d55fa9a72c7640d17f0e9ce9",
+      "rows": 8
+    },
+    {
+      "path": "data/entropy_replay/eval_seed20261008/gsm8k_full.parquet",
+      "bytes": 209846,
+      "sha256": "334643c4f830e695aba7797f63c38934c55f952faadb2ec3152d7ca43744f6f1",
+      "rows": 1319
+    },
+    {
+      "path": "data/entropy_replay/eval_seed20261008/gsm8k_smoke.parquet",
+      "bytes": 5147,
+      "sha256": "585d4cff46843d234c74774ca6258385b9c0429bd84265b5c854a9b15d095df5",
+      "rows": 8
+    },
+    {
+      "path": "data/entropy_replay/eval_seed20261008/math500_full.parquet",
+      "bytes": 69982,
+      "sha256": "3610a118fb18bc1b5f6a3c56bfd31d10c43048a4ad1c57db78072820b0bcc768",
+      "rows": 500
+    },
+    {
+      "path": "data/entropy_replay/eval_seed20261008/math500_smoke.parquet",
+      "bytes": 4638,
+      "sha256": "4b5371d80717bfc2eda5a9b8dc00cb20ae011d4937812ac35550289c0811a6d4",
+      "rows": 8
+    },
+    {
+      "path": "data/entropy_replay/eval_seed20261008/suite_manifest.json",
+      "bytes": 2370,
+      "sha256": "d4af45268ffc9386cc15620f7d59b431542ab0b8d014d313886fd98cfe125849"
+    },
+    {
+      "path": "data/raw/gsm8k/test.jsonl",
+      "bytes": 749738,
+      "sha256": "3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14",
+      "rows": 1319
+    }
+  ]
+}

@@ -64,7 +64,7 @@ run_stage1_distill_qwen7b.sh
 
 ## 5. 给师兄的完整正式启动命令
 
-先在师兄机器准备完整项目、依赖环境、训练/验证parquet和完整7B HF目录。**下方三个`/实际路径/`必须改成师兄机器上的真实路径**；项目不要求位于你原来的绝对目录。
+先在师兄机器准备完整项目、依赖环境和完整7B HF目录。GitHub版本已包含训练/验证parquet及现有测试集，参见`data/README_ZH.md`。**下方项目目录和7B模型的`/实际路径/`必须改成师兄机器上的真实路径**；项目不要求位于你原来的绝对目录。
 
 ```bash
 conda activate grpo
@@ -79,8 +79,8 @@ export RAY_TMPDIR="$TMPDIR"
 
 bash scripts/run_stage1_distill_qwen7b.sh \
   --model-path /实际路径/DeepSeek-R1-Distill-Qwen-7B \
-  --train-file /实际路径/deepscaler/train.parquet \
-  --val-file /实际路径/deepscaler/aime24.parquet \
+  --train-file "$PWD/data/deepscaler/train.parquet" \
+  --val-file "$PWD/data/deepscaler/aime24.parquet" \
   --run-dir "$PWD/outputs/entropy_replay/stage1_distill_qwen7b_400step_seed20261007_v1" \
   --hardware-profile h100-four \
   --gpus 0,1,2,3 \
@@ -96,7 +96,7 @@ bash scripts/run_stage1_distill_qwen7b.sh \
 
 A6000机器将`--hardware-profile h100-four`改成`a6000`，但不承诺7B长回答预算能在该硬件跑通。其他型号不在现有硬件profile中，不能直接冒用H100或A6000。
 
-W&B需师兄账号已配置，联网失败不会自动降级；若要离线，显式改为`--wandb-mode offline`，以后另行同步。不要传递或打包API密钥。
+W&B需师兄账号已配置，联网失败不会自动降级；若要离线，显式改为`--wandb-mode offline`，以后另行同步。不要传递或打包你自己的API密钥。师兄在服务器上执行`wandb login`，交互输入他自己的Key；若写入你的团队项目，还需账号具有写入权限并填写正确的`--wandb-entity`。不传entity时沿用登录账号的默认位置，不能保证你能看到他的私有run。
 
 ## 6. 尚未完成的GPU验收与模型交付
 

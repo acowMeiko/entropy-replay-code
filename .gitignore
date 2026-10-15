@@ -1,5 +1,32 @@
-# 本仓库只发布代码；数据、权重、训练结果和凭据保留在各自机器。
-/data/
+# 用户明确授权：只发布下列训练/测试文件，不放开整个data目录。
+/data/*
+!/data/README_ZH.md
+!/data/DATA_MANIFEST.json
+!/data/deepscaler/
+/data/deepscaler/*
+!/data/deepscaler/train.parquet
+!/data/deepscaler/aime24.parquet
+!/data/deepscaler/aime24_datasource.parquet
+!/data/deepscaler/minerva.parquet
+!/data/deepscaler/math.parquet
+!/data/deepscaler/amc.parquet
+!/data/deepscaler/olympiad_bench.parquet
+!/data/raw/
+/data/raw/*
+!/data/raw/gsm8k/
+/data/raw/gsm8k/*
+!/data/raw/gsm8k/test.jsonl
+!/data/entropy_replay/
+/data/entropy_replay/*
+!/data/entropy_replay/eval_seed20261008/
+/data/entropy_replay/eval_seed20261008/*
+!/data/entropy_replay/eval_seed20261008/math500_full.parquet
+!/data/entropy_replay/eval_seed20261008/amc_full.parquet
+!/data/entropy_replay/eval_seed20261008/gsm8k_full.parquet
+!/data/entropy_replay/eval_seed20261008/math500_smoke.parquet
+!/data/entropy_replay/eval_seed20261008/amc_smoke.parquet
+!/data/entropy_replay/eval_seed20261008/gsm8k_smoke.parquet
+!/data/entropy_replay/eval_seed20261008/suite_manifest.json
 /models/
 /outputs/
 /checkpoints/

@@ -38,18 +38,20 @@
 
 `verl/`完整复制主副本目录，不再选择性裁剪：运行包、YAML、setup.py、pyproject.toml、requirements.txt、examples、tests、docs、scripts、docker及隐藏配置均保留。仅不复制Git历史和Python缓存。2026-10-10核对784个非缓存文件，文件集合和SHA-256全部一致；原verl文件内容不变。
 
-## 不包含的数据与环境
+## 数据与环境
 
-不包含data、模型权重、outputs、checkpoint、W&B日志、API密钥、conda环境、缓存或Git历史。已有环境需单独使用，不能只凭本副本视为环境已经验收。
+2026-10-15：按用户要求，本GitHub仓库已加入完整40315条DeepScaleR训练数据及六套现有测试数据，详见[data/README_ZH.md](data/README_ZH.md)和[data/DATA_MANIFEST.json](data/DATA_MANIFEST.json)。smoke仅用于工程检查，不是正式测试结果。其余数据仍默认排除。
 
-从新目录执行时，使用已有数据的绝对路径，例如：
+不包含模型权重、outputs、checkpoint、W&B日志、API密钥、conda环境、缓存或原项目Git历史。环境需单独准备，不能只凭本副本视为环境已经验收。
+
+从本仓库根目录执行时，可使用随仓库提供的数据，例如：
 
 ```bash
---train-file /home/czhu/workplace/verl-train-main/data/deepscaler/train.parquet
---val-file /home/czhu/workplace/verl-train-main/data/entropy_replay/eval_seed20261008/math500_smoke.parquet
+--train-file "$PWD/data/deepscaler/train.parquet"
+--val-file "$PWD/data/entropy_replay/eval_seed20261008/math500_smoke.parquet"
 ```
 
-评测入口同样需显式指定已有数据或suite目录。若在师兄服务器独立部署，另行传数据并填写实际绝对路径。
+评测入口同样需显式指定数据或suite目录。师兄克隆此仓库后无需重新下载这些数据；需填写其机器上的项目、模型和输出路径。
 
 ## 使用边界与已知限制
 

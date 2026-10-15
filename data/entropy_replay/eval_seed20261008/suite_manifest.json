@@ -1,0 +1,97 @@
+{
+  "datasets": {
+    "full": {
+      "amc": {
+        "file": "amc_full.parquet",
+        "rows": 83,
+        "sha256": "581cb4f6d926ea4d37c115a3f722067c547b3c58490de272b898c65a087aff46"
+      },
+      "gsm8k": {
+        "file": "gsm8k_full.parquet",
+        "rows": 1319,
+        "sha256": "334643c4f830e695aba7797f63c38934c55f952faadb2ec3152d7ca43744f6f1"
+      },
+      "math500": {
+        "file": "math500_full.parquet",
+        "rows": 500,
+        "sha256": "3610a118fb18bc1b5f6a3c56bfd31d10c43048a4ad1c57db78072820b0bcc768"
+      }
+    },
+    "smoke": {
+      "amc": {
+        "file": "amc_smoke.parquet",
+        "rows": 8,
+        "sha256": "12a6a0a2d700e2715ad8d5f9dfbdde6603295d86d55fa9a72c7640d17f0e9ce9"
+      },
+      "gsm8k": {
+        "file": "gsm8k_smoke.parquet",
+        "rows": 8,
+        "sha256": "585d4cff46843d234c74774ca6258385b9c0429bd84265b5c854a9b15d095df5"
+      },
+      "math500": {
+        "file": "math500_smoke.parquet",
+        "rows": 8,
+        "sha256": "4b5371d80717bfc2eda5a9b8dc00cb20ae011d4937812ac35550289c0811a6d4"
+      }
+    }
+  },
+  "fingerprint": "2e36b31fcb0ca4f35fbdc53190dcdf07c8873487d31e918e5b4c0808864b3685",
+  "gsm8k_answer_instruction": "Let's think step by step and output the final answer within \\boxed{}.",
+  "provenance": {
+    "configuration": "main",
+    "gsm8k_dataset": "openai/gsm8k",
+    "source": "user-provided raw test file; verify official test provenance",
+    "split": "test"
+  },
+  "schema_version": 1,
+  "seed": 20261008,
+  "smoke_size": 8,
+  "smoke_source_indices": {
+    "amc": [
+      5,
+      11,
+      19,
+      27,
+      30,
+      35,
+      37,
+      56
+    ],
+    "gsm8k": [
+      92,
+      177,
+      313,
+      439,
+      491,
+      573,
+      598,
+      898
+    ],
+    "math500": [
+      23,
+      44,
+      78,
+      122,
+      143,
+      149,
+      224,
+      496
+    ]
+  },
+  "sources": {
+    "amc": {
+      "rows": 83,
+      "sha256": "fea338b21b30c29a1bbd25d862820372644ae2ae09fd2313cc8acfad6f782f01"
+    },
+    "gsm8k": {
+      "rows": 1319,
+      "sha256": "3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14"
+    },
+    "math500": {
+      "rows": 500,
+      "sha256": "b50994de1098ac1d8f00614e5aa47fd6d4cd21ed95123ba327afac90dad784cc"
+    }
+  },
+  "strict_sizes": true,
+  "warning": "Smoke subsets verify execution only; never report them as full benchmarks"
+}
