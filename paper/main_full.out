@@ -1,0 +1,24 @@
+\BOOKMARK [1][-]{section.1}{Introduction}{}% 1
+\BOOKMARK [1][-]{section.2}{Related Work}{}% 2
+\BOOKMARK [1][-]{section.3}{The Post-Compression Recoverability Bottleneck}{}% 3
+\BOOKMARK [2][-]{subsection.3.1}{From Objective Conflict to Recovery}{section.3}% 4
+\BOOKMARK [2][-]{subsection.3.2}{Route Entry and Conditional Execution}{section.3}% 5
+\BOOKMARK [2][-]{subsection.3.3}{Correct Evidence under Finite Rollouts}{section.3}% 6
+\BOOKMARK [2][-]{subsection.3.4}{Consequence for Standard GRPO}{section.3}% 7
+\BOOKMARK [1][-]{section.4}{Prefix-Guided Recovery}{}% 8
+\BOOKMARK [2][-]{subsection.4.1}{Design Rationale}{section.4}% 9
+\BOOKMARK [2][-]{subsection.4.2}{Locating a Suppressed Boundary}{section.4}% 10
+\BOOKMARK [2][-]{subsection.4.3}{Guidance for All-Wrong Groups}{section.4}% 11
+\BOOKMARK [2][-]{subsection.4.4}{Joint Objective}{section.4}% 12
+\BOOKMARK [1][-]{section.5}{Experiments}{}% 13
+\BOOKMARK [2][-]{subsection.5.1}{Setup}{section.5}% 14
+\BOOKMARK [2][-]{subsection.5.2}{Overall Recovery and Undirected Exploration}{section.5}% 15
+\BOOKMARK [2][-]{subsection.5.3}{Route Accessibility and Finite Evidence}{section.5}% 16
+\BOOKMARK [2][-]{subsection.5.4}{Evidence Coverage and Targeted Recovery}{section.5}% 17
+\BOOKMARK [1][-]{section.6}{Conclusion}{}% 18
+\BOOKMARK [1][-]{section*.1}{References}{}% 19
+\BOOKMARK [1][-]{section*.2}{Appendix A: Extended Related Work}{}% 20
+\BOOKMARK [1][-]{section*.3}{Appendix B: Route-Support Measurement and Analytical Details}{}% 21
+\BOOKMARK [1][-]{section*.4}{Appendix C: Complete Prefix-Guided Recovery Procedure}{}% 22
+\BOOKMARK [1][-]{section*.5}{Appendix D: Experimental Protocols and Statistical Tests}{}% 23
+\BOOKMARK [1][-]{section*.6}{Appendix E: Full Results, Ablations, and Limitations}{}% 24

@@ -1,0 +1,75 @@
+\section{Introduction}
+\label{sec:introduction}
+
+% 【背景：说明长推理有效但昂贵，并将问题收束为“如何缩短推理而不损害正确性”。】
+Long chains of thought improve difficult problem solving, but also increase
+latency, token cost, and redundant computation. Recent work therefore learns
+to allocate or constrain reasoning compute \cite{arora2025efficient,aggarwal2025l1}.
+% 【训练顺序：用已有目标冲突解释为什么采用先压缩、后恢复，并指出阶段分离不保证容易恢复。】
+Correctness and compression, however, rank verified trajectories differently:
+the former accepts any correct response, whereas the latter favors shorter
+members of the correct set \cite{zhu2025entropy}. This tension motivates
+separating the objectives: Stage~1 establishes a compact policy, and Stage~2
+removes the length pressure to recover correctness. The separation avoids
+simultaneous interference, but does not ensure that the resulting policy is
+easy to recover.
+
+% 【核心问题：能力没有简单消失，而是模型难以自主生成进入正确路线所需的关键步骤。】
+% 【反常现象：熵重新升高并不等于正确探索恢复；具体入口可使部分失败路线重新可执行。】
+This separation exposes a subtler failure. After the length pressure is
+removed, policy entropy can rise markedly while accuracy recovers much less.
+A broader distribution need not revisit useful routes; probability can instead
+move to incorrect continuations or generic openings. More revealingly, a model
+that fails under free generation can often finish once given a concrete
+opening from a previously successful route. In other words, it can continue
+along a route that it no longer reaches on its own. This distinction is
+consistent with evidence that post-training can reshape behavioral selection
+without uniformly erasing conditional execution
+\cite{kotha2024implicit,zhou2026locked,wei2026verifier}.
+Fig.~\ref{fig:motivation} illustrates this change from an open route to a
+narrow entry. Why, then, does standard on-policy recovery remain difficult?
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize,>=Latex,x=0.82cm,y=0.62cm]
+  \node[draw,rounded corners,fill=blue!6,minimum width=2.0cm,minimum height=.52cm] (base) at (0,0) {Base: route visible};
+  \node[draw,rounded corners,fill=red!8,minimum width=2.05cm,minimum height=.52cm] (cmp) at (3.0,0) {Compact: entry narrow};
+  \draw[->,thick] (base) -- node[above]{compression} (cmp);
+  \node[draw,circle,inner sep=1.2pt,fill=green!15] (e1) at (-.65,-1.0) {entry};
+  \node[draw,rounded corners,fill=green!8,minimum width=1.25cm] (s1) at (.65,-1.0) {solution};
+  \draw[->,thick,green!50!black] (e1)--(s1);
+  \node[draw,circle,inner sep=1.2pt,fill=red!12] (e2) at (2.35,-1.0) {entry};
+  \node[draw,rounded corners,fill=green!8,minimum width=1.25cm] (s2) at (3.65,-1.0) {solution};
+  \draw[->,very thin,dashed,red!70!black] (e2)--(s2);
+  \draw[->,thick,blue!70!black,bend left=18] (2.1,-1.55) to node[below]{specific prefix} (3.75,-1.35);
+\end{tikzpicture}
+\caption{Compression can reduce autonomous access to a successful route even
+when the continuation remains conditionally executable.}
+\label{fig:motivation}
+\end{figure}
+
+% 【机制解释：路线入口支持下降被有限采样放大为正确证据缺失，进而限制普通 GRPO 的直接恢复信号。】
+We refer to this failure as the post-compression recoverability bottleneck.
+When support for route-entry decisions falls, finite rollouts are less likely
+to expose a correct response. The resulting all-wrong group contains neither a
+correct trajectory nor the reward contrast from which GRPO constructs a
+question-specific relative advantage
+\cite{shao2024deepseekmath,he2026advantage}.
+% 【证据链：说明本文如何逐题连接路线支持、有限组构成和后续恢复，而不是只比较训练前后两个端点。】
+Rather than infer this account from endpoint accuracy alone, we examine each
+link over training: the same verified routes are rescored across checkpoints,
+finite rollout groups are inspected for correct evidence, and early group
+composition is related to later recovery. Route-specific prefixes further
+distinguish difficulty entering a route from failure to continue after entry.
+
+% 【针对性干预：根据机制为全错问题提供具体路线入口，用于恢复正确比较，而不是无方向地提高总体熵。】
+Prefix-Guided Recovery therefore targets missing evidence rather than broader
+exploration in general. For an all-wrong question, it supplies a verified
+route entry and compares continuations from the current policy, while leaving
+the original on-policy group unchanged.
+% 【贡献与结论：将目标冲突、路线入口抑制、有限正确证据和恢复干预收束成一个完整贡献闭环。】
+The main contribution is a recoverability view of two-stage compression that
+links route access, finite-rollout evidence, and question-level recovery. The
+targeted intervention serves as a secondary, mechanism-driven test. The central
+question is therefore not only how much reasoning can be removed, but whether
+the compact policy can still rediscover the evidence needed to learn it back.

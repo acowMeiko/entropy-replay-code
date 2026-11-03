@@ -1,0 +1,35 @@
+tag:
+  - math_word_problems
+task: minerva_algebra_local
+dataset_path: parquet
+dataset_kwargs:
+  data_files:
+    train: /home/czhu/workplace/entropy-replay-code/data/hendrycks_math/algebra/train-00000-of-00001.parquet
+    test: /home/czhu/workplace/entropy-replay-code/data/hendrycks_math/algebra/test-00000-of-00001.parquet
+process_docs: !function utils.process_docs
+output_type: generate_until
+training_split: train
+test_split: test
+doc_to_text: !function utils.doc_to_text
+doc_to_target: "{{answer if few_shot is undefined else solution}}"
+generation_kwargs:
+  until:
+    - <｜end▁of▁sentence｜>
+    - <|im_end|>
+  do_sample: true
+  temperature: 0.6
+  max_gen_toks: 32768
+  top_p: 0.95
+filter_list:
+  - filter:
+      - function: regex
+        regex_pattern: '\\boxed{(.*?)}'
+      - function: take_first
+    name: strict-match
+metric_list:
+  - metric: exact_match
+    aggregation: mean
+    higher_is_better: true
+num_fewshot: 0
+metadata:
+  version: 2.0-local-parquet

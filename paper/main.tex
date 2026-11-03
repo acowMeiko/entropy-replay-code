@@ -1,0 +1,50 @@
+% Six-page CSCWD submission build.  Switch the flag below only for the
+% complete working version; the submission keeps the supplementary material
+% out of the bibliography and page count.
+\documentclass[10pt,conference,letterpaper]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{flafter}
+\usepackage{placeins}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+\hyphenation{op-ti-mi-za-tion con-sol-i-da-tion}
+
+\newif\ifincludeappendix
+\ifdefined\WITHAPPENDIX
+  \includeappendixtrue
+\else
+  \includeappendixfalse % CSCWD submission: five pages of paper + one page of references
+\fi
+
+\begin{document}
+\title{Shorter, Yet Harder to Recover: Uncovering Recoverability Bottlenecks in Reasoning Compression}
+\author{\IEEEauthorblockN{Research Writing Draft}
+\IEEEauthorblockA{Research draft; author details to be supplied}}
+\maketitle
+
+\input{sections/0_abstract}
+\input{sections/1_introduction}
+\input{sections/2_related_work}
+\input{sections/3_method}
+\input{sections/4_recovery}
+\input{sections/4_experiment}
+\input{sections/5_conclusion}
+
+% The body must end on page five.  This explicit break makes the reference
+% budget visible instead of relying on float placement.
+\clearpage
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\ifincludeappendix
+  \clearpage
+  \appendices
+  \input{sections/supplementary_appendix}
+\fi
+\end{document}

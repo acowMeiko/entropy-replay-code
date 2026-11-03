@@ -1,0 +1,437 @@
+% Detailed material relocated from the unabridged 15 October 2026 method draft.
+% This working appendix is not assumed exempt from conference page limits.
+\section{Inherited Online Recovery Objective}
+\label{app:online}
+
+Let $x\sim\mathcal D_{\rm train}$ be a training prompt and
+$y=(y_1,\ldots,y_T)$ a response, including reasoning and the final answer.
+At a rollout iteration, the behavior policy $\pi_{\theta_{\rm old}}$ produces
+$K$ responses to $x$. A rule-based verifier returns binary correctness
+$R_i=V(x,y_i)\in\{0,1\}$. For $K>1$, define the sample statistics and
+group-relative advantage as
+\begin{align}
+ \mu_x &= \frac{1}{K}\sum_{i=1}^{K}R_i, &
+ \sigma_x^2 &= \frac{1}{K-1}\sum_{i=1}^{K}(R_i-\mu_x)^2, \notag\\
+ A_i &= \frac{R_i-\mu_x}{\sigma_x+\varepsilon}.
+ \label{eq:edcr-advantage}
+\end{align}
+The current protocol uses $K=4$ and $\varepsilon=10^{-6}$. Advantages are fixed for the corresponding
+online optimization. If every response has the same binary reward, then
+$A_i=0$ for every member of the group. This is an absence of the
+\emph{correctness-derived group contrast}, not a claim that every component
+of an optimizer update is zero. All-correct groups can also indicate mastery;
+the observation alone does not identify a failure of exploration.
+
+For the online prefix $s_{i,t}=(x,y_{i,<t})$, let
+\begin{equation}
+ \rho_{i,t}(\theta)
+ =\frac{\pi_\theta(y_{i,t}\mid s_{i,t})}
+ {\pi_{\theta_{\rm old}}(y_{i,t}\mid s_{i,t})}.
+ \label{eq:edcr-ratio}
+\end{equation}
+For numerical stability, the implementation uses
+$\widehat\rho_{i,t}=\exp(\operatorname{clip}(\log\rho_{i,t},-20,20))$.
+The clipped likelihood-ratio term of the retained GRPO implementation
+~\cite{shao2024deepseekmath} is
+\begin{align}
+ \ell^{\rm clip}_{i,t}(\theta)
+ =-\min\big\{&\widehat\rho_{i,t}A_i, \notag\\[-2pt]
+ &\operatorname{clip}(\widehat\rho_{i,t},1-\epsilon_l,1+\epsilon_h)A_i\big\}.
+ \label{eq:edcr-online-clip}
+\end{align}
+The original dual-clipping safeguard for negative advantages is also retained:
+\begin{equation}
+ \ell^{\rm on}_{i,t}=
+ \begin{cases}
+  \min\{\ell^{\rm clip}_{i,t},-cA_i\}, & A_i<0,\\
+  \ell^{\rm clip}_{i,t}, & A_i\geq0,
+ \end{cases}\quad c=10.
+ \label{eq:edcr-dual-clip}
+\end{equation}
+Let $\mathcal M_b$ denote the dynamically formed microbatches at optimizer
+boundary $b$, $n_m$ their response counts, $N_b=\sum_m n_m$, and
+$\mathcal I_m$ their valid response-token positions. The inherited accumulation is
+\begin{equation}
+ \mathcal L_{{\rm GRPO},b}
+ =\sum_{m\in\mathcal M_b}\frac{n_m}{N_b}
+  \frac{\sum_{(i,t)\in\mathcal I_m}\ell^{\rm on}_{i,t}}
+       {|\mathcal I_m|+\epsilon_{\rm mask}},
+ \label{eq:edcr-online-aggregation}
+\end{equation}
+where $\epsilon_{\rm mask}=10^{-8}$ is the implementation's masked-mean
+stabilizer. This is token averaging \emph{within} a microbatch followed
+by response-count weighting; it is not generally identical to a single
+global token mean over the whole minibatch. Prompts and padding are
+excluded from $\mathcal I_m$. The current profile uses
+asymmetric bounds $\epsilon_l=0.2$, $\epsilon_h=0.28$,
+no KL-loss term, and zero entropy-bonus coefficient. These are shared
+settings, not proposed contributions.
+
+Correct replay supplies a different kind of learning signal. Unlike an online
+advantage, it specifies a stored target response and recomputes its likelihood
+under $\pi_\theta$. It is therefore a deliberately biased auxiliary
+supervised objective, not an unbiased completion of the GRPO gradient.
+Nor is replay restricted to the prompts currently appearing in zero-contrast
+groups: the fixed bank and an online batch need not overlap. The method's
+purpose is to exploit successful experience while recovery continues to
+generate fresh answers, not to guarantee a positive signal for every hard
+prompt.
+
+\section{Replay Bank Construction and Context Protocol}
+\label{app:bank}
+
+\paragraph{Fixed source and verification}
+Before replay training, $\pi_c$ generates a fixed number of candidate responses
+for a sampled set of training-prompt records. No evaluation prompt is used to
+construct the bank. Candidates are checked using the same answer-verification
+source as collection. Source identities, token IDs, stored text, completion
+status, and training-reference membership are audited. Responses flagged as
+prompt-truncated, invalidly formatted, missing the required terminal EOS,
+or continuing after the first EOS are excluded. Responses failing the
+other declared eligibility checks, reaching the response cap, or containing
+unregistered token IDs are excluded; repeated response-token sequences are
+deduplicated within a normalized prompt. Normalized prompts with conflicting
+raw reference answers are conservatively excluded from replay rather than
+assigned an arbitrary reference or an unchecked union of answers. This does
+not remove those records from the online training dataset.
+
+Write $\mathcal B_x$ for the remaining verified responses to prompt $x$.
+Verification is at the final-answer level: $V(x,y)=1$ does not certify every
+intermediate reasoning step, and normalization or verification errors may
+remain. The bank is held fixed throughout recovery; it is not refreshed using
+the improving policy or supplemented by a teacher.
+
+\paragraph{Question-balanced, within-question short selection}
+For each nonempty $\mathcal B_x$, sort responses by token length, using their
+token-sequence hashes to break ties deterministically, and keep
+\begin{equation}
+ m_x=\max\{1,\lceil\beta|\mathcal B_x|\rceil\},\qquad
+ \mathcal S_x=\operatorname{Shortest}_{m_x}(\mathcal B_x).
+ \label{eq:edcr-short-bank}
+\end{equation}
+We use $\beta=0.25$. At an optimizer boundary, draw a prompt uniformly from
+the bank's nonempty prompt keys and then draw a response uniformly from
+$\mathcal S_x$, repeating with replacement until $M$ trajectories have been
+selected. This is a within-question preference for relatively short correct
+responses, not selection of the globally shortest quarter of the bank.
+Compression does not make all responses equally short; different correct
+candidates can still have different lengths. For a prompt with only one
+candidate, short selection and ordinary correct selection coincide.
+
+Full short-correct replay and EDCR use the same bank, selector, and seeded
+sampling streams, indexed by the original update state and minibatch index.
+At matched indices they receive the same trajectories; their intended
+difference is the token gate. This pairing does not imply equal model
+parameters or equal gradients after the policies diverge.
+
+\paragraph{Stored contexts and current probabilities}
+For replay trajectory $j$, denote its stored prompt token sequence by
+$\widetilde x_j$, response by $\widetilde y_j$, and valid response length by
+$T_j$. The teacher-forced prefix at position $t$ is
+$\widetilde s_{j,t}=(\widetilde x_j,\widetilde y_{j,<t})$.
+The old tokens are constants, but
+$\log\pi_\theta(\widetilde y_{j,t}\mid\widetilde s_{j,t})$ is
+differentiable in the current parameters. No importance ratio to the collection
+policy is used in this supervised term, and the old responses do not enter
+Eq.~\eqref{eq:edcr-advantage}.
+
+The current operational profile allows 1536 online prompt tokens, while the
+fixed bank was collected with a 1024-token prompt cap; the response cap is
+8192 in both cases. Replay uses exactly the stored contexts, without
+reconstructing a missing prefix or relabeling old responses as full-context
+generations. The different caps are recorded as part of the run protocol.
+This reuses a historical bank; it does not claim that its collection budget
+has been increased. All replay comparisons must share this same convention.
+
+\section{Complete Entropy-Direction Derivation}
+\label{app:derivation}
+
+\paragraph{Local variables and assumptions}
+Fix one stored prefix and suppress its indices. Let
+$z\in\mathbb R^{|\mathcal V|}$ be the current next-token logits,
+$p_v=\operatorname{softmax}(z)_v$, and $a$ the stored target token.
+All logarithms are natural. We analyze conditional next-token entropy,
+not the length or entropy of an entire generated trajectory. Define
+\begin{equation}
+ \ell_a(z)=-\log p_a,\qquad
+ \mathcal H(z)=H(p)=-\sum_{v\in\mathcal V}p_v\log p_v.
+ \label{eq:edcr-local-definitions}
+\end{equation}
+The local calculation temporarily treats this one logit vector as an
+independent optimization variable and holds its prefix fixed. It is an
+analysis of a possible likelihood-update direction, not yet an analysis of
+the full shared-parameter optimizer.
+
+\paragraph{Likelihood-update direction}
+The softmax Jacobian is
+\begin{equation}
+ \frac{\partial p_u}{\partial z_v}
+ =p_u\big(\mathbf1\{u=v\}-p_v\big).
+ \label{eq:edcr-softmax-jacobian}
+\end{equation}
+Applying the chain rule to NLL gives
+\begin{align}
+ \frac{\partial\ell_a}{\partial z_v}
+ &=-\frac{1}{p_a}\frac{\partial p_a}{\partial z_v}\notag\\
+ &=p_v-\mathbf1\{v=a\}.
+ \label{eq:edcr-nll-gradient}
+\end{align}
+Consequently, a local gradient-descent step with $\eta>0$ is
+\begin{equation}
+ \Delta z=-\eta\nabla_z\ell_a
+ =\eta(e_a-p),
+ \label{eq:edcr-local-step}
+\end{equation}
+where $e_a$ is the one-hot vector for $a$. Although this raises the target
+logit's relative preference, its effect on entropy is not fixed: moving
+mass toward an already dominant target differs from reinforcing an
+alternative with relatively little probability.
+
+\paragraph{Entropy gradient}
+Using Eq.~\eqref{eq:edcr-softmax-jacobian}, expand every term rather than
+assuming that higher target likelihood implies lower entropy:
+\begin{align}
+ \frac{\partial\mathcal H}{\partial z_v}
+ &=-\sum_u(\log p_u+1)p_u
+       \big(\mathbf1\{u=v\}-p_v\big)\notag\\
+ &=-p_v(\log p_v+1)
+       +p_v\sum_u p_u(\log p_u+1)\notag\\
+ &=-p_v(\log p_v+1)+p_v(1-H)\notag\\
+ &=-p_v(\log p_v+H).
+ \label{eq:edcr-entropy-gradient}
+\end{align}
+Substituting Eq.~\eqref{eq:edcr-local-step} into the first-order Taylor
+expansion yields
+\begin{align}
+ &\mathcal H(z+\Delta z)-\mathcal H(z)\notag\\
+ &\quad=\nabla_z\mathcal H^{\top}\Delta z+O(\eta^2)\notag\\
+ &\quad=\eta\!\left[\sum_v p_v^2(\log p_v+H)\right.\notag\\
+ &\qquad\qquad\left.-p_a(\log p_a+H)\right]+O(\eta^2).
+ \label{eq:edcr-taylor}
+\end{align}
+We therefore define the \emph{entropy-direction score}
+\begin{equation}
+ \boxed{\begin{aligned}
+ D_a&=B-p_a(\log p_a+H),\\
+ B&=\sum_vp_v^2(\log p_v+H).
+ \end{aligned}}
+ \label{eq:edcr-direction}
+\end{equation}
+Equivalently,
+\begin{equation}
+ D_a=\left.\frac{d}{d\eta}
+ \mathcal H\big(z+\eta(e_a-p)\big)\right|_{\eta=0}.
+ \label{eq:edcr-direction-derivative}
+\end{equation}
+Thus $D_a>0$ means that an infinitesimal isolated logit-space NLL step
+increases this conditional entropy to first order; $D_a<0$ means that it
+decreases it. A near-zero score indicates weak first-order information,
+not the absence of every higher-order effect.
+
+\paragraph{Interpretation and algebraic checks}
+Consider the mathematical illustration $p=(0.9,0.1)$. Reinforcing the first
+candidate gives $D_1=-0.018\log9<0$; reinforcing the second gives
+$D_2=0.162\log9>0$. The distribution, and hence its entropy, is identical
+in the two calculations; only the supervised target differs. These are
+not measurements from trained models. More generally, $D_a$ uses the
+entire distribution through $H$ and $B$. Across different prefixes,
+neither $H$ alone nor $p_a$ alone determines the score. It is therefore
+not equivalent to selecting high-entropy positions or ranking targets
+solely by $p_a$ across those prefixes.
+
+Two identities provide additional checks. At a uniform distribution,
+$\log p_v+H=0$ for every $v$, so $D_a=0$. Also,
+\begin{equation}
+ \sum_a p_aD_a=B-\sum_a p_a^2(\log p_a+H)=0.
+ \label{eq:edcr-average-direction}
+\end{equation}
+The latter concerns a hypothetical target sampled from the \emph{current}
+distribution at this same prefix. Verified historical replay is not such
+a target distribution, so the identity does not predict zero mean
+direction for the replay bank.
+
+\section{Replay Loss and Masking Details}
+\label{app:gating}
+
+For every valid replay position, compute $D_{j,t}$ under the current policy
+at $\widetilde s_{j,t}$ and define
+\begin{equation}
+ g_{j,t}=\operatorname{sg}
+  \left[\mathbf1\{D_{j,t}>\delta\}\right],\qquad \delta=10^{-6}.
+ \label{eq:edcr-gate}
+\end{equation}
+Here $\operatorname{sg}$ denotes stop-gradient. The score selects positions
+but is not differentiated as part of the likelihood objective. The
+threshold avoids treating numerically near-zero directions as positive;
+it is an explicit design setting, not an optimality theorem. The rule
+does not maximize entropy or assign reward to long responses.
+
+For $M$ sampled trajectories, the auxiliary loss is
+\begin{equation}
+ \mathcal L_{\rm EDCR}
+ =-\frac1M\sum_{j=1}^{M}\frac1{T_j}
+   \sum_{t=1}^{T_j}g_{j,t}
+   \log\pi_\theta(\widetilde y_{j,t}\mid\widetilde s_{j,t}).
+ \label{eq:edcr-replay-loss}
+\end{equation}
+The summation contains valid response tokens only: prompt and padding
+positions have zero weight, and EOS is included when it belongs to the
+valid response mask. $T_j$ is the \emph{original valid response length},
+not the number of selected positions. This preserves per-response
+normalization and does not automatically amplify the remaining tokens
+when fewer positions are selected. It still permits a reduction of the
+total auxiliary supervision; it does not imply equal gradient norms
+across methods. If every gate is zero for a trajectory, its auxiliary
+loss and gradient are zero, with no fallback to full-response replay.
+
+Ordinary short-correct replay is the direct special case obtained by
+setting $g_{j,t}=1$ at every valid response position. Its use of the same
+bank and selector isolates the difference introduced by the token rule.
+The word ``correct'' in both methods refers to response-level verifier
+success, not a token-level correctness annotation. A positive $D_{j,t}$
+does not certify that a token expresses a sound reasoning step; it can
+also select syntactic or formatting decisions. Useful consolidation is
+the hypothesis to test, rather than a semantic guarantee of the gate.
+
+\section{Optimization, Implementation, and Analysis Scope}
+\label{app:optimization}
+
+\paragraph{Original-boundary gradient addition}
+Let $b$ index an optimizer-update boundary, not an outer rollout iteration.
+The joint objective and accumulated gradient are
+\begin{align}
+ \mathcal L_b&=\mathcal L_{{\rm GRPO},b}
+                +\alpha\mathcal L_{{\rm EDCR},b},\notag\\
+ G_b&=\nabla_\theta\mathcal L_{{\rm GRPO},b}
+                +\alpha\nabla_\theta\mathcal L_{{\rm EDCR},b}.
+ \label{eq:edcr-joint}
+\end{align}
+The equality follows from linearity of differentiation, with the gate
+held constant. The original online microbatch accumulation is completed
+first; replay backward passes add their gradients without zeroing the
+online gradient. The original optimizer boundary then performs its
+finite-gradient handling, clipping, and parameter update on the combined
+gradient. EDCR does not run a second optimizer or an independent SFT
+phase. We use $M=8$ and $\alpha=0.05$ at each boundary. If an outer online
+batch contains several optimizer boundaries, replay occurs at each of
+them, not just once per generated batch.
+
+Concretely, 64 prompts with four online responses give 256 responses per
+outer iteration. Under the current SP4/DP1 layout, the configured
+minibatch size of 16 is normalized by the original worker to 64 responses.
+One policy epoch therefore has four optimizer boundaries and 32 replay
+trajectory draws, which may contain repeated trajectories. The original
+learning-rate scheduler advances once after the outer policy update, not
+once per replay trajectory or optimizer boundary. The sampling update
+index is that scheduler state; the four minibatch indices distinguish
+the corresponding draws. The retained optimizer is AdamW with gradient
+norm clipping at 1.0; no new optimizer state or schedule is introduced.
+
+\begin{table}[t]
+ \caption{EDCR procedure at an original optimizer boundary $b$.}
+ \label{tab:edcr-procedure}
+ \centering
+ \begin{tabular}{@{}p{0.05\columnwidth}p{0.89\columnwidth}@{}}
+ \hline
+ 1 & Retain the original online microbatch backward passes and their
+     accumulated GRPO gradient.\\[3pt]
+ 2 & Draw $M$ question-balanced short-correct trajectories using the
+     fixed bank and seeded update index.\\[3pt]
+ 3 & For each trajectory, run the current policy on stored tokens;
+     obtain differentiable response log-probabilities.\\[3pt]
+ 4 & From detached FP32 distributions, compute $H$, $B$, $D$ and the
+     valid-response gate in Eq.~\eqref{eq:edcr-gate}.\\[3pt]
+ 5 & Backpropagate each trajectory's contribution
+     $\alpha\mathcal L_j/M$, normalized by its original response length;
+     do not clear the online gradient.\\[3pt]
+ 6 & Execute the original gradient clipping and optimizer step once;
+     continue with the original learning-rate schedule.\\
+ \hline
+ \end{tabular}
+\end{table}
+
+\paragraph{Computation and implementation boundary}
+For each replay forward pass, the implementation accumulates $H$, $B$,
+and the target log-probability in FP32 over the full vocabulary, processing
+64 sequence positions at a time. These statistics and the gate are
+detached; NLL retains the original differentiable log-probability path.
+No additional teacher or persistent full-vocabulary probability archive
+is introduced. For $P$ prompt positions and $T$ response positions,
+exact statistics require $O((P+T)|\mathcal V|)$ work per trajectory;
+chunking bounds temporary statistic tensors, not the model's total
+memory. EDCR also observes input positions before masking the aligned
+response positions, so its cost is not determined solely by the number
+of selected tokens. In particular,
+sparse gates do not eliminate the replay forward computation.
+
+The external adapter reuses the original forward pass and aligns signals
+through its prediction shift, unpadding, and sequence-parallel gather.
+The present supported path is single-node four-GPU FSDP with SP4,
+non-fused forward, and entropy checkpointing disabled. These are current
+implementation constraints, not mathematical requirements of the score.
+The reward and original GRPO training loop remain unchanged. Extra time,
+peak memory, and optimizer-boundary counts must be measured rather than
+inferred from a small gate ratio.
+
+\paragraph{Why the local result is not a network-level guarantee}
+Let $i$ index supervised replay positions and $j$ a position at which
+entropy is evaluated, with all prefixes fixed. Define
+\begin{equation}
+ J_i=\frac{\partial z_i}{\partial\theta},\qquad
+ q_j=\nabla_{z_j}\mathcal H_j,\qquad
+ r_i=e_{a_i}-p_i.
+ \label{eq:edcr-network-notation}
+\end{equation}
+With frozen nonnegative weights $c_i$ absorbing the gate and loss
+normalization, a replay-only parameter-space SGD step would be
+\begin{equation}
+ \Delta\theta=\eta\sum_i c_i J_i^{\top}r_i.
+ \label{eq:edcr-network-step}
+\end{equation}
+Its first-order effect at position $j$ is therefore
+\begin{align}
+ \mathcal H_j(\theta+\Delta\theta)-\mathcal H_j(\theta)
+ &=\eta\sum_i c_i q_j^{\top}J_jJ_i^{\top}r_i
+    +O(\eta^2).
+ \label{eq:edcr-network-entropy}
+\end{align}
+The local score is $q_i^{\top}r_i$, whereas the network update contains
+$J_jJ_i^{\top}$. Shared parameters couple positions and prefixes; even
+the same-position term need not preserve the sign of the isolated
+logit-space score. Adaptive preconditioning, momentum, weight decay,
+gradient clipping, finite step sizes, and the additional online gradient
+further separate an actual optimizer step from
+Eq.~\eqref{eq:edcr-local-step}. This limitation follows the broader need
+to relate entropy to actual policy updates rather than reward alone
+~\cite{hao2025rethinking}.
+
+Accordingly, EDCR uses the first-order entropy effect of an isolated
+logit-space likelihood update as a \emph{selection criterion}; it does
+not guarantee entropy increase under the shared-parameter optimizer.
+Nor does it guarantee improved accuracy, semantic diversity, shorter
+responses, or access to previously unreachable solutions. Because
+prefixes also change during free generation, online entropy cannot by
+itself establish the proposed mechanism.
+
+\paragraph{Falsifiable comparisons}
+The central hypothesis is that this criterion allocates successful
+supervision more usefully than reinforcing every response token. A
+same-protocol no-replay control tests replay itself; full short-correct
+replay versus EDCR tests the additional selection. Random-position and
+supervision-weight controls are needed because
+Eq.~\eqref{eq:edcr-replay-loss} can reduce auxiliary weight. Matching
+$\sum_t g_{j,t}$ or scaling full replay by its selected fraction does
+not match gradient norms. If each control computes its own selected
+count under its evolving policy, it also does not match EDCR's count
+step by step. These limitations must accompany any ablation claim.
+
+Direction diagnostics and fixed-prefix entropy can examine the relation
+between the local rule and actual distributions; repeated-sample success
+coverage and held-out accuracy assess whether useful success becomes
+more accessible. Accuracy, complete-response length, and computation
+cost remain the outcome measures, rather than entropy alone. The
+historical no-replay run used a 1024-token prompt budget, so it is a
+baseline diagnostic, not a matched control for the current 1536-token
+profile. Controlled gains cannot be claimed from that comparison
+without addressing the protocol difference. All such performance and
+mechanism claims remain to be established experimentally.

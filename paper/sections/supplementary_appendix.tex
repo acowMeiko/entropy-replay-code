@@ -1,0 +1,170 @@
+\section{Extended Related Work}
+\label{app:related}
+
+Reasoning-efficiency methods differ in where they intervene. CoT-Valve learns
+length-controllable reasoning within one model, Thinkless selects between
+short and long modes, and concise-reasoning objectives add a second
+reinforcement-learning phase \cite{ma2025cotvalve,fang2025thinkless,fatemi2025concise}.
+BINGO instead estimates token significance so that a length reward need not
+treat every reasoning token equally \cite{liu2025bingo}. These methods motivate
+the endpoint accuracy--length comparison, whereas our object is the
+learnability of the resulting compact policy.
+
+Entropy interventions can alter route diversity without guaranteeing useful
+evidence. High-entropy tokens often mark decisions, but the effect of directly
+raising or suppressing entropy depends on where the change occurs
+\cite{hao2025rethinking}. Verbalized Sampling recovers some diversity through a
+prompt-level change, while Temporal Sampling revisits earlier checkpoints to
+recover solutions absent from a final policy
+\cite{zhang2026verbalized,li2026temporal}. These results complement our focus
+on a fixed compact checkpoint and finite on-policy recovery.
+
+RLEP and RePO reuse verified or retrieved experience
+\cite{zhang2025rlep,li2025repo}; IGPO supplies partial correct reasoning during
+diffusion-language-model sampling \cite{zhao2026igpo}. Prefix-Guided Recovery
+does not claim these primitives as new. Its historical response is used only
+to locate a route boundary and condition new current-policy suffixes, and its
+trigger is the absence of correct evidence in the current original group.
+
+\section{Route-Support Measurement and Analytical Details}
+\label{app:analysis}
+
+\textbf{Fixed measurement object.}
+For every selected problem, the Base policy must have generated a complete
+trajectory that passes exact-answer verification. All checkpoints then score
+the identical token sequence with teacher forcing. Token averaging in
+Eq.~\eqref{eq:trajectory-support} prevents longer trajectories from receiving
+a lower score merely because they contain more factors. We report both the
+full trace and early-token spans. The score remains conditional on one route:
+another correct route can gain probability while the recorded route loses it.
+Consequently it cannot be substituted for $p_x$ in
+Eq.~\eqref{eq:finite-group-probability}.
+
+\textbf{Prefix interpretation.}
+The pre-drop prefix stops before the affected reasoning step. It therefore
+bypasses earlier route choices without giving the model the step whose support
+fell. A gain over free generation is compatible with retained conditional
+execution. A gain over a generic instruction further localizes the benefit to
+route content, although the present generic control is not length matched.
+Neither comparison proves that the original capability is fully preserved.
+
+\textbf{Finite-group approximation.}
+Equation~\eqref{eq:finite-group-probability} treats rollouts as conditionally
+independent under a fixed sampling protocol. The measured group composition,
+rather than this approximation alone, is used in the empirical analysis.
+All-correct and all-wrong groups both have homogeneous binary rewards. We
+focus on all-wrong groups because they additionally contain no correct sample.
+Their zero correctness-derived advantage does not preclude KL terms,
+regularizers, other questions, or cross-question generalization from updating
+shared parameters.
+
+\section{Complete Prefix-Guided Recovery Procedure}
+\label{app:procedure}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  >=Latex,node distance=3mm and 3mm,
+  every node/.style={font=\scriptsize},
+  box/.style={draw,rounded corners,align=center,inner sep=2pt,
+              text width=21mm,minimum height=7mm},
+  flow/.style={->,semithick},aux/.style={->,semithick,dashed}]
+\node[box,fill=gray!10] (base) {Verified Base\\trajectory};
+\node[box,fill=gray!10,right=of base] (score) {Base/compact\\step scoring};
+\node[box,fill=gray!10,right=of score] (prefix) {Pre-drop\\prefix};
+\draw[flow] (base)--(score); \draw[flow] (score)--(prefix);
+\node[box,below=5mm of base] (roll) {Original $G$\\rollouts};
+\node[box,right=of roll] (verify) {Verifier};
+\node[box,right=of verify] (on) {Standard GRPO\\unchanged};
+\draw[flow] (roll)--(verify); \draw[flow] (verify)--(on);
+\node[box,below=5mm of verify] (zero) {All wrong +\\matched $z_x$};
+\node[box,below=4mm of zero] (guided) {Current-policy\\guided suffixes};
+\node[box,below left=5mm and 2mm of guided] (suf) {Suffix GRPO\\if diverse};
+\node[box,below right=5mm and 2mm of guided] (nll) {Prefix NLL\\if any correct};
+\node[box,below=16mm of guided] (update) {Shared optimizer step};
+\draw[aux] (verify)--node[right,font=\tiny]{$C_x=0$}(zero);
+\draw[aux] (prefix)|-(zero); \draw[flow] (zero)--(guided);
+\draw[flow] (guided)--(suf); \draw[flow] (guided)--(nll);
+\draw[flow] (suf)--(update); \draw[flow] (nll)--(update);
+\draw[aux] (on.south)|-(update.east);
+\end{tikzpicture}
+\caption{Complete offline-index and online-guidance paths. Both original and
+guided groups are sampled before the shared optimizer update.}
+\label{fig:full-procedure}
+\end{figure}
+
+Base-history collection uses cumulative rollout budgets (2,4,8) and stops
+extending a question after two verified trajectories. Candidate steps contain
+at least 16 tokens, lie in the first half of the response, and exclude final
+answer markers or answer text. When candidates tie in support reduction, the
+shorter prefix is selected; a response hash provides deterministic final
+tie-breaking. The resulting index is frozen before Stage~2.
+
+At a training step, duplicate all-wrong questions are removed and a
+seed-and-step-dependent deterministic order chooses at most $B$ questions.
+Their remaining suffix budgets are placed into 256-token buckets without
+exceeding the original response limit. The suffix loss masks every historical
+prefix token. Prefix NLL is enabled only after at least one current-policy
+suffix succeeds. Dividing both auxiliary sums by the fixed maximum $B$
+prevents a small number of successful questions from automatically increasing
+the per-step auxiliary scale. Because policy-loss tokens are generated by the
+current policy, no importance correction against Base is used.
+
+\section{Experimental Protocols and Statistical Tests}
+\label{app:protocols}
+
+The prefix probe contains 20 development and 20 confirmation questions. The
+prefix strategy is frozen on development data before confirmation is
+inspected. Two confirmation and three development questions have no valid
+pre-drop record; denominators use matched available questions and no missing
+outcome is imputed. Rescue means at least one correct suffix among four.
+Paired rescue conditions use exact McNemar tests, and displayed binomial
+intervals are exact 95\% intervals. The route-support panel is intentionally
+selected for Base success and repeated Stage~1 failure; it establishes
+existence but not prevalence.
+
+Stage1-400 coverage samples 2,048 questions with $G=8$, temperature $1.0$,
+and an 8192-token response limit. The standard recovery curve instead starts
+from Stage1-150. These protocols answer different questions and their absolute
+rates must not be read as one checkpoint trajectory. Mechanism intervals are
+across questions from one training run, not across independent seeds.
+
+\section{Full Results, Ablations, and Limitations}
+\label{app:results}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=.96\textwidth]{figure_evidence_recovery.png}
+  \caption{Complete finite-evidence analysis. Stage1-400 group composition,
+  standard Stage~2 coverage over training, and later evidence among naturally
+  repeated questions. The first two panels use distinct starting checkpoints.}
+  \label{fig:full-evidence}
+\end{figure*}
+
+At Stage1-400, the exact counts for $K=0,\ldots,8$ are
+(644,304,202,171,151,156,151,125,144). In a separate rescreening of 1,000
+questions previously all wrong under four samples, 594 remain all wrong under
+eight samples; Base finds a correct response for 91 of those 594. During
+standard recovery, mean all-wrong/mixed/accuracy rates move from
+$61.0/11.5/32.6\%$ in the first 50 updates to
+$46.0/19.6/43.3\%$ in the last 50.
+
+Among naturally repeated questions, later correct evidence appears for 35 of
+94 initially all-wrong questions, 12 of 22 initially mixed questions, and 64
+of 74 initially all-correct questions. The all-wrong versus mixed comparison
+has Fisher exact $p=0.154$; thus group state is predictive in the observed
+panel but is not an identified causal effect independent of initial
+difficulty. The formal five-benchmark result in Table~\ref{tab:overall} also
+shows the method's limitation: it gains one macro point over standard Stage~2
+but generates longer responses and remains well below Base accuracy. Component
+ablations and a six-dataset budget-matched table require the corresponding
+formal evaluation artifacts; they are not inferred from implementation smoke
+tests.
+
+Finally, the current study does not claim that compression is the only source
+of route-support change. Without a same-budget compression-on/off training
+control, we use \emph{post-compression} or \emph{compression-conditioned}
+rather than a sole-cause statement. Cross-question generalization can also
+help an all-wrong problem indirectly. The proposed bottleneck concerns missing
+direct question-specific evidence under a fixed rollout and training budget,
+not permanent deletion of a capability.

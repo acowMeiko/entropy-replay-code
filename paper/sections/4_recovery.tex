@@ -1,0 +1,74 @@
+\section{Prefix-Guided Recovery}
+\label{sec:prefix-guided-recovery}
+
+% 【4.1：方法是机制探针；prefix、replay和同质组问题本身均已有先例。】
+\subsection{Design Rationale}
+Prefix conditioning and verified replay are established primitives
+\cite{zhou2026locked,wei2026verifier,zhang2025rlep,li2025repo}. We combine them
+as a targeted intervention: a prefix addresses route access, current-policy
+suffixes test conditional execution, and guidance is triggered only when the
+original group is all wrong. The original Stage~2 rollouts and advantages are
+unchanged. This yields a direct mechanism-to-design mapping: suffix GRPO
+restores a comparison after an entry is supplied, while prefix NLL raises the
+future probability of selecting an entry that the current policy has already
+shown it can use.
+
+% 【4.2：定位支持下降最大的正确推理边界，前缀截止在该步骤之前。】
+\subsection{Locating a Suppressed Boundary}
+For a Base-generated verified trajectory, let $I_j$ be the tokens of
+reasoning step $j$, and $h_t=(x,y_{<t}^+)$. We compute
+\begin{equation}
+\begin{aligned}
+\Delta_{x,j}&=\frac{1}{|I_j|}\sum_{t\in I_j}
+\log\frac{\pi_{\rm base}(y_t^+\mid h_t)}
+{\pi_{\rm cmp}(y_t^+\mid h_t)},\\
+j_x^*&=\arg\max_{j:\Delta_{x,j}>0}\Delta_{x,j},
+\qquad z_x=y_{1:a_{j_x^*}-1}^+ .
+\end{aligned}
+\label{eq:prefix-selection}
+\end{equation}
+Here $a_j$ starts step $j$. Thus $z_x$ stops immediately before the
+largest positive support drop and does not reveal the affected step. Candidate
+prefixes are taken from early, non-answer portions of complete verified
+trajectories. Restricting the search to early reasoning steps targets route
+selection rather than answer transcription, and excluding answer text prevents
+the prefix from solving the task by leakage. When several steps qualify, the
+largest support drop is preferred, followed by the shorter prefix. The index
+is constructed once and remains fixed before Stage~2.
+
+% 【4.3：只对原始全错题引导当前策略后缀，并以成功结果决定两种辅助信号。】
+\subsection{Guidance for All-Wrong Groups}
+Each Stage~2 step first generates and scores the original $G$ rollouts. For
+an all-wrong question with a matched $z_x$, the current policy generates a
+separate group of $G$ suffixes conditioned on that prefix. If the guided
+group contains both correct and wrong continuations, standard group-relative
+loss is applied only to the newly generated suffix tokens. If at least one
+continuation is correct, a teacher-forced prefix NLL raises the probability of
+entering that demonstrably executable route. An all-wrong guided group
+contributes neither signal. The historical response locates the boundary; it
+is not replayed as a full policy sample. At most $B$ distinct questions are
+guided, selected deterministically from the current all-wrong set, and both
+the original and guided groups are sampled before the shared update.
+
+% 【4.4：联合目标及边界；辅助项不重建原全错组的优势。】
+\subsection{Joint Objective}
+Let $\mathcal S_{\rm adv}$ denote reward-diverse guided groups and
+$\mathcal S_{\rm hit}$ guided questions with at least one correct suffix.
+With a maximum of $B$ guided questions per step,
+\begin{equation}
+\begin{aligned}
+\mathcal L={}&\mathcal L_{\rm on}
++\frac{\lambda}{B}\sum_{x\in\mathcal S_{\rm adv}}\mathcal L_{\rm suf}(x,z_x)\\
+&+\frac{\beta}{B}\sum_{x\in\mathcal S_{\rm hit}}
+\left[-\frac{1}{|z_x|}\sum_t\log\pi_\theta(z_{x,t}\mid x,z_{x,<t})\right].
+\end{aligned}
+\label{eq:prefix-guided-objective}
+\end{equation}
+$\mathcal L_{\rm on}$ is unchanged standard GRPO. The two auxiliary terms
+enter the same optimizer step but neither modifies the original group nor
+reconstructs its missing advantage. The success gate on prefix NLL avoids
+increasing access to a historical route that the current policy can no longer
+execute. Division by the fixed maximum $B$ also prevents
+steps with fewer successful guided questions from receiving a larger
+per-example auxiliary scale. Full selection rules and pseudocode are provided
+in the supplementary version.

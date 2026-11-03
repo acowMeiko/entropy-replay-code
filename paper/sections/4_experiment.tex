@@ -1,0 +1,110 @@
+\section{Experiments}
+\label{sec:experiments}
+
+We organize the experiments in the order proposed by the mechanism: access to
+verified routes, correct evidence under finite sampling, and recovery when that
+evidence is scarce.
+
+\subsection{Setup}
+We train DeepSeek-R1-Distill-Qwen-1.5B in two stages and use exact-answer
+verification. Stage~1 coverage uses $G=8$ rollouts on 2,048 training
+questions. The prefix probe evaluates four continuations per condition on a
+pre-split set of 40 hard questions. Prefix-Guided Recovery selects at most
+$B=8$ unique all-wrong questions per update, with
+$\lambda=0.2$ and $\beta=0.01$. Formal evaluation uses temperature $0.9$,
+top-$p=0.95$, and three samples per question. Detailed filtering, missing
+records, and statistical protocols are in the supplementary version.
+
+\subsection{Overall Recovery and Undirected Exploration}
+A historical entropy-exploration control reaches $2.81\times$ the endpoint
+entropy of standard Stage~2, yet six-dataset macro accuracy falls from
+$47.6\%$ to $45.3\%$; four datasets lose accuracy and five produce longer
+responses. In this control, broader exploration and longer outputs do not
+restore useful correct evidence. This run is a negative control, not the
+current method.
+
+Table~\ref{tab:overall} reports the available formal five-benchmark evaluation.
+Prefix guidance raises macro accuracy by $1.01$ points over standard Stage~2.
+Its responses are longer than standard recovery, but remain $61.4\%$ shorter
+than Base. Thus the intervention provides a modest recovery gain while
+retaining much of the compact behavior; it does not close the full Base gap.
+
+\begin{table*}[t]
+\centering
+\caption{Formal accuracy--length results. Accuracy is percentage; Len is mean
+generated tokens averaged across the five benchmarks.}
+\label{tab:overall}
+\setlength{\tabcolsep}{5.0pt}
+\begin{tabular}{lrrrrrrr}
+\hline
+Method & AIME24 & AMC & MATH500 & Minerva & Olympiad & Macro & Len \\
+\hline
+Base & 23.33 & 65.06 & 82.40 & 30.15 & 47.03 & 49.59 & 10465 \\
+Standard Stage~2 & 17.78 & 42.97 & 68.53 & 19.85 & 32.39 & 36.31 & 1535 \\
+Prefix-Guided & 15.56 & 45.38 & 68.93 & 21.57 & 35.16 & 37.32 & 4037 \\
+\hline
+\end{tabular}
+\end{table*}
+
+\subsection{Route Accessibility and Finite Evidence}
+We first freeze one Base-verified trajectory for each of 40 deliberately hard
+questions for which Stage~1 repeatedly yields an all-wrong group. When the
+same tokens are teacher-forced, every trajectory receives lower support under
+Stage~1: the Base-minus-Stage~1 difference averages $0.0567$ nats/token
+(median $0.0522$, range $0.0193$--$0.1635$); see
+Fig.~\ref{fig:route-accessibility}(b). This selected panel establishes the
+existence of route suppression, not its population frequency.
+
+The confirmation split asks whether a concrete entry can reveal conditional
+execution. The fixed pre-drop prefix rescues $72.2\%$ of 18 matched
+questions, compared with $33.3\%$ under a generic instruction (exact paired
+$p=0.0156$); the comparison with no prefix is $72.2\%$ versus $44.4\%$
+($p=0.125$). The clearest gain therefore comes from route-specific content,
+not from a generic request to reason. The result is consistent with impaired
+autonomous entry, but does not imply that every original capability is
+preserved.
+
+Finite rollout statistics show why this change matters. At Stage1-400, 644 of
+2,048 questions ($31.4\%$) are all wrong under eight samples, 1,260
+($61.5\%$) are reward-diverse, and 144 ($7.0\%$) are all correct. Among
+1,000 questions selected for an earlier four-sample failure, $59.4\%$ remain
+all wrong after eight Stage~1 samples; Base nevertheless finds a correct
+response for $15.3\%$ of those persistent failures. Thus some responses that
+were accessible before compression are not recovered by the compact policy's
+finite group. The complete $K$-distribution and protocol distinction are
+reported in the supplementary analysis.
+
+% Balance the two result blocks beneath the full-width table on page four.
+\newpage
+\subsection{Evidence Coverage and Targeted Recovery}
+Standard GRPO improves coverage but leaves a substantial residual gap. From
+the first to the last 50 updates, all-wrong groups fall from $61.0\%$ to
+$46.0\%$, reward-diverse groups rise from $11.5\%$ to $19.6\%$, and
+rollout accuracy rises from $32.6\%$ to $43.3\%$. Hence ordinary recovery
+can discover new evidence, but almost half of its late groups still contain no
+correct response.
+
+Evidence availability also stratifies later behavior. Among 190 naturally
+repeated questions, only $37.2\%$ of those first observed all wrong later
+produce correct evidence, compared with $54.5\%$ of initially mixed groups
+and $86.5\%$ of initially all-correct groups. This ordering is consistent
+with the predicted bottleneck; because initial group state also reflects
+difficulty, we interpret it as a predictive association rather than a unique
+cause. The targeted intervention provides a complementary test: specific
+entries restore conditional completions, and the trained method improves
+autonomous five-benchmark accuracy over standard recovery while remaining far
+shorter than Base. Taken together, the results support the proposed account at
+three levels---route access, finite evidence, and later recovery---while the
+intervention shows that restoring route-conditioned evidence can modestly
+reduce, but not close, the recovery gap.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=.94\textwidth]{../outputs/cirb_existing_evidence_20261027/figure_2_cirb_mechanism_existing_evidence.png}
+  \caption{Mechanism evidence. Stage~1 shortens responses (a), reduces support
+  for all fixed routes in the selected subset (b), leaves 31.4\% of finite
+  groups all wrong (c), and standard Stage~2 improves but does not eliminate
+  this coverage gap (d).}
+  \label{fig:route-accessibility}
+\end{figure*}
+\FloatBarrier

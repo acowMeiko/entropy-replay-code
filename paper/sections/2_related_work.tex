@@ -1,0 +1,35 @@
+\section{Related Work}
+\label{sec:related-work}
+
+\textbf{Reasoning compression.}
+Learned budgets and reinforcement-learning objectives reduce unnecessary
+reasoning while preserving correctness \cite{arora2025efficient,aggarwal2025l1}.
+Entropy-based analyses further show that a small set of uncertain tokens can
+steer entire reasoning routes \cite{wang2025highentropy}; Entropy-Guided
+Reasoning Compression identifies the competing rankings induced by accuracy
+and length objectives \cite{zhu2025entropy}, while CEEH preserves exploration
+for difficult questions during compression \cite{luo2026ceeh}. These studies
+primarily optimize or evaluate the endpoint accuracy--length trade-off. We
+instead ask what happens next: once a compact policy has formed, can finite
+on-policy sampling still expose the routes needed to recover lost accuracy?
+
+This question is not equivalent to retaining high policy entropy. Entropy may
+rise because probability shifts toward irrelevant continuations, whereas
+recovery requires trajectories that provide verifiable correct evidence. We
+therefore use aggregate entropy only as motivation and measure support for
+fixed successful routes directly.
+
+\textbf{Behavioral access and sparse RLVR signals.}
+Post-training can change behavioral selection without uniformly erasing
+conditional execution \cite{kotha2024implicit}. RLVR studies similarly recover
+suppressed solution families by supplying a specific route opening
+\cite{zhou2026locked,wei2026verifier}. Separately, homogeneous groups are known
+to eliminate reward-derived relative advantages \cite{he2026advantage}.
+Verified replay and guided sampling address sparse online evidence
+\cite{zhang2025rlep,li2025repo,zhao2026igpo}, so replay or prefix conditioning
+alone is not our contribution. What remains unclear is whether support for a
+known route after compression is reflected in finite-rollout group composition
+and, in turn, in later recovery. Our historical trajectories only locate and
+condition a route; all compared suffixes come from the current policy. Thus the
+old trajectory supplies an entry rather than an off-policy solution, and the
+compact policy must still cross the affected boundary and finish the problem.

@@ -1,0 +1,96 @@
+\section{The Post-Compression Recoverability Bottleneck}
+\label{sec:problem}
+
+% 【本节任务：从两阶段训练出发，推导“入口支持—有限证据—GRPO恢复信号”的机制，并明确两条经验桥梁。】
+A compact policy exhibits a recovery gap when its question-level correctness
+improves little within a fixed Stage~2 budget after the length pressure is
+removed. This budgeted definition concerns what subsequent on-policy training
+can observe and relearn; it does not imply that the missing behavior has been
+permanently erased from the parameters.
+
+% 【3.1：目标冲突只解释训练顺序，不作为本文贡献。】
+\subsection{From Objective Conflict to Recovery}
+Let $x$ be a problem, $y\sim\pi_\theta(\cdot\mid x)$, and
+$c(x,y)\in\{0,1\}$ verified correctness. Stage~1 uses
+\begin{equation}
+R_{\rm cmp}(x,y)=2\mathbb I[c(x,y)=1]e^{-\alpha|y|},
+\quad \alpha={-\log .01}/{8192}.
+\label{eq:compression-reward}
+\end{equation}
+Thus shorter correct responses outrank longer correct responses, whereas wrong
+responses receive zero reward \cite{zhu2025entropy}. Stage~2 removes the length
+term and applies standard GRPO. This ordering separates competing objectives,
+but does not guarantee that the compact policy still exposes evidence needed
+for recovery.
+
+% 【3.2：区分自主进入路线与给定入口后的条件执行，并给出可测代理。】
+\subsection{Route Entry and Conditional Execution}
+Write a response as an $m$-token entry $z$ followed by continuation $u$:
+\begin{equation}
+\begin{aligned}
+q_\theta(x,z)&=\Pr_{u\sim\pi_\theta(\cdot\mid x,z)}
+[c(x,z\!\oplus\!u)=1],\\
+p_\theta(x)&=\sum_{z\in\mathcal Z_m(x)}\pi_\theta(z\mid x)q_\theta(x,z).
+\end{aligned}
+\label{eq:entry-execution}
+\end{equation}
+$\pi_\theta(z\mid x)$ describes route selection, whereas $q_\theta(x,z)$
+describes completion after that route has been entered. Accuracy can fall
+through either term. Because enumerating all entries is intractable, we freeze a
+pre-compression verified trajectory
+$\tau^+=(y_1^+,\ldots,y_T^+)$ and rescore identical tokens at each checkpoint:
+\begin{equation}
+s_\theta(x,\tau^+;\mathcal I)=\frac{1}{|\mathcal I|}
+\sum_{t\in\mathcal I}\log\pi_\theta(y_t^+\mid x,y_{<t}^+).
+\label{eq:trajectory-support}
+\end{equation}
+Teacher forcing makes every checkpoint evaluate the same route, while token
+averaging prevents longer traces from receiving a lower score merely because
+they contain more factors. We measure both the full route and its early entry
+tokens: an autoregressive policy must first generate these decisions before
+it can reach the remainder of the derivation. This is a route-specific,
+length-normalized diagnostic, not total solution probability:
+$s_\theta\neq p_\theta(x)$. A prefix ending immediately before a support drop
+bypasses earlier choices but still requires the current policy to generate the
+affected step and everything after it. Selective rescue is therefore
+consistent with impaired entry, not proof that the original capability is
+fully preserved.
+
+% 【3.3：有限采样把低但非零的正确概率放大为全错组。】
+\subsection{Correct Evidence under Finite Rollouts}
+For $G$ approximately independent rollouts, let $C_x$ count correct
+responses and $p_x=p_\theta(x)$. Then
+\begin{equation}
+\begin{aligned}
+C_x&\sim\operatorname{Binomial}(G,p_x),\\
+\Pr(C_x=0)&=(1-p_x)^G,\\
+\Pr(0<C_x<G)&=1-(1-p_x)^G-p_x^G.
+\end{aligned}
+\label{eq:finite-group-probability}
+\end{equation}
+Finite $G$ can therefore turn a small but nonzero $p_x$ into frequent
+all-wrong groups. A group with $0<C_x<G$ instead exposes both correct and
+incorrect responses and supplies a correctness contrast. For difficult
+questions with $p_x<1/2$, further reducing $p_x$ increases the all-wrong
+probability while reducing the reward-diverse probability. These consequences
+do not require complete capability loss. Whether lower support for one
+verified route predicts the free-generation outcome remains an empirical link;
+it does not follow from the equations above.
+
+% 【3.4：同质正确性奖励缺少题目级相对信号；覆盖到恢复仍需实验连接。】
+\subsection{Consequence for Standard GRPO}
+With group rewards $r_{x,i}$, GRPO uses
+\begin{equation}
+\widehat A_{x,i}=\frac{r_{x,i}-\bar r_x}{\sigma_x+\epsilon},
+\quad r_{x,1}=\cdots=r_{x,G}\Rightarrow\widehat A_{x,i}=0.
+\label{eq:homogeneous-advantage}
+\end{equation}
+An all-wrong group contains neither a correct trajectory nor a
+correctness-derived relative signal for that question. This is not a claim
+that the complete model gradient vanishes: other questions, regularizers, and
+shared parameters can still update the policy. All-correct groups also have
+homogeneous rewards, but they already expose valid solutions; our recovery
+analysis therefore focuses on all-wrong groups. Cross-question updates may
+still help them indirectly. Two links remain empirical: whether route support
+predicts finite group composition, and whether early evidence coverage predicts
+later question-level recovery.
