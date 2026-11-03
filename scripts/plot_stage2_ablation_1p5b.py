@@ -183,6 +183,7 @@ def draw(data: pd.DataFrame) -> None:
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUTPUT.with_suffix(".png"), dpi=300, bbox_inches="tight")
     fig.savefig(OUTPUT.with_suffix(".svg"), bbox_inches="tight")
+    fig.savefig(OUTPUT.with_suffix(".pdf"), bbox_inches="tight")
     plt.close(fig)
 
 
@@ -194,6 +195,7 @@ def main() -> None:
     draw(data)
     print(OUTPUT.with_suffix(".png"))
     print(OUTPUT.with_suffix(".svg"))
+    print(OUTPUT.with_suffix(".pdf"))
     print(source)
 
 
